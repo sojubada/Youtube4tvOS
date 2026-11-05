@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  tvOS 16 / TrollStore: request alternate (hardware) video decoder selection so
+  VideoToolbox can use the hardware VP9/4K path on Apple TV.
+
+  NOTE: this file is inert until it is referenced by the tvOS target's
+  CODE_SIGN_ENTITLEMENTS build setting. That wiring lives in project.pbxproj,
+  which must not be hand-edited (a hook blocks it) — set it in Xcode, or inject
+  it at the signing/packaging step. `application-identifier` is intentionally
+  omitted here; it is supplied by the signing identity / provisioning.
+-->
+<plist version="1.0">
+<dict>
+    <key>com.apple.coremedia.allow-alternate-video-decoder-selection</key>
+    <true/>
+</dict>
+</plist>

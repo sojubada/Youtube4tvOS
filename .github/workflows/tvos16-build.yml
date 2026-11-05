@@ -1,0 +1,52 @@
+name: tvOS 16 Build Check
+
+# Dedicated compile-verification for the tvOS 16.6 backport. Runs ONLY the tvOS
+# build (no `just ci` gate), so Perception / environment / API-compat errors are
+# surfaced reliably even while the pre-existing `swift test` break blocks `just ci`.
+# Builds at TVOS_DEPLOYMENT_TARGET=16.6 to actually exercise the lowered target.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [tvos16-backport]
+
+concurrency:
+  group: tvos16-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-tvos16:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_26.6.app || true
+      - name: Placeholder secrets (fork-safe)
+        run: cp SmartTubeApp/Config/Secrets.xcconfig.example SmartTubeApp/Config/Secrets.xcconfig
+      - name: Cache SPM
+        uses: actions/cache@v4
+        with:
+          path: |
+            SmartTubeIOS/.build
+            ~/Library/Developer/Xcode/DerivedData/**/SourcePackages
+          key: spm-tvos16-${{ hashFiles('**/Package.resolved', '**/Package.swift') }}
+      - name: Build tvOS (deployment target 16.6, unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -workspace SmartTube.xcworkspace \
+            -scheme "Smart Tube" \
+            -destination 'generic/platform=tvOS Simulator' \
+            -derivedDataPath out/dd \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            TVOS_DEPLOYMENT_TARGET=16.6 \
+            2>&1 | tee out/xcodebuild-tvos16.log
+      - name: Upload build log
+        if: success() || failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcodebuild-tvos16-log
+          path: out/xcodebuild-tvos16.log
+          if-no-files-found: warn
